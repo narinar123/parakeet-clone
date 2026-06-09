@@ -563,7 +563,7 @@ export default function App() {
             {/* Left Column: Account Profile details */}
             <div className="glass-card" style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-                <div style={{ width: '48px', height: '48px', background: 'rgba(255,255,255,0.05)', borderRadius: '50%', display: 'flex', alignItems: 'center', justify: 'center' }}>
+                <div style={{ width: '48px', height: '48px', background: 'rgba(255,255,255,0.05)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <UserIcon size={24} style={{ color: 'var(--primary)' }} />
                 </div>
                 <div>
@@ -596,7 +596,7 @@ export default function App() {
               <button 
                 className="btn-secondary" 
                 onClick={fetchBillingStatus}
-                style={{ width: '100%', display: 'flex', alignItems: 'center', justify: 'center', gap: '8px' }}
+                style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
               >
                 <RefreshCw size={14} />
                 <span>Sync Balance</span>
