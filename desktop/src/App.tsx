@@ -2,8 +2,14 @@ import React, { useState, useEffect, useRef } from 'react';
 import { 
   Mic, MicOff, Upload, Settings, RefreshCw, FileText, 
   HelpCircle, Monitor, Play, Square, ExternalLink, Sliders,
-  CreditCard, Check, ShieldCheck, Sparkles, User as UserIcon
+  CreditCard, Check, ShieldCheck, Sparkles, User as UserIcon, LogOut
 } from 'lucide-react';
+
+import GoogleAuthModal from './components/universal/GoogleAuthModal';
+import BillingModal from './components/universal/BillingModal';
+import AIChatbot from './components/universal/AIChatbot';
+import GoogleSheetsSync from './components/universal/GoogleSheetsSync';
+import SocialShare from './components/universal/SocialShare';
 
 // Safe Tauri imports fallback for browser previews
 let invoke = async (cmd: string, args?: any): Promise<any> => {
@@ -40,6 +46,32 @@ try {
 export default function App() {
   const [windowLabel, setWindowLabel] = useState<string>('main');
   const [activeView, setActiveView] = useState<'dashboard' | 'billing'>('dashboard');
+
+  // Universal Authentication & Billing States
+  const [currentUser, setCurrentUser] = useState<{ email: string; name: string; photo?: string } | null>(() => {
+    const saved = localStorage.getItem("google_user");
+    return saved ? JSON.parse(saved) : null;
+  });
+  const [isBillingOpen, setIsBillingOpen] = useState(false);
+  const [paymentCompleted, setPaymentCompleted] = useState(() => {
+    const savedUser = localStorage.getItem("google_user");
+    if (savedUser) {
+      const user = JSON.parse(savedUser);
+      if (user.email.trim().toLowerCase() === 'pranu21m@gmail.com') return true;
+    }
+    return localStorage.getItem("payment_completed") === "true";
+  });
+
+  // Keep userPlan and local state synced
+  useEffect(() => {
+    if (currentUser) {
+      setUserPlan(prev => ({
+        ...prev,
+        email: currentUser.email,
+        is_active_subscriber: paymentCompleted,
+      }));
+    }
+  }, [currentUser, paymentCompleted]);
   
   // Session details
   const [sessionActive, setSessionActive] = useState<boolean>(false);
@@ -369,10 +401,8 @@ export default function App() {
       {/* Sidebar */}
       <div className="sidebar">
         <div className="logo-container">
-          <div className="logo-icon">
-            <Mic style={{ color: '#fff' }} size={20} />
-          </div>
-          <div className="logo-text">ParakeetAI</div>
+          <img src="https://www.gsgroups.net/gslogo.png" alt="GS" className="logo-img" style={{ width: '24px', height: '24px', objectFit: 'contain' }} />
+          <div className="logo-text" style={{ fontWeight: 700, letterSpacing: '0.05em' }}>GSQODER Parakeet</div>
         </div>
 
         <div className="nav-menu">
@@ -406,6 +436,25 @@ export default function App() {
             {healthStatus}
           </div>
         </div>
+
+        {currentUser && (
+          <div style={{ borderTop: '1px solid var(--border-glass)', paddingTop: '16px', marginTop: '16px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <img src={currentUser.photo || "https://www.gsgroups.net/gslogo.png"} alt="User" style={{ width: '20px', height: '20px', borderRadius: '50%', objectFit: 'contain' }} />
+              <span style={{ fontSize: '0.8rem', fontWeight: 600, color: 'white', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{currentUser.name}</span>
+            </div>
+            <button
+              onClick={() => {
+                localStorage.removeItem("google_user");
+                localStorage.removeItem("payment_completed");
+                window.location.reload();
+              }}
+              style={{ background: 'none', border: 'none', padding: 0, color: '#ff5f56', fontSize: '0.75rem', textAlign: 'left', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px' }}
+            >
+              <LogOut size={12} /> Sign Out
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Main Panel View Routing */}
@@ -417,26 +466,42 @@ export default function App() {
               <p>Setup context and monitor real-time suggestions</p>
             </div>
             
-            <button 
-              onClick={toggleSession} 
-              className={`btn-primary`} 
-              style={{ 
-                background: sessionActive ? 'var(--accent-red)' : 'linear-gradient(135deg, var(--primary), var(--primary-hover))',
-                boxShadow: sessionActive ? '0 4px 14px rgba(239, 68, 68, 0.4)' : '0 4px 14px var(--primary-glow)'
-              }}
-            >
-              {sessionActive ? (
-                <>
-                  <Square size={16} />
-                  <span>End Session</span>
-                </>
-              ) : (
-                <>
-                  <Play size={16} />
-                  <span>Start Session</span>
-                </>
-              )}
-            </button>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+              <SocialShare 
+                shareUrl={window.location.href} 
+                title="GSQODER Parakeet Copilot Session" 
+              />
+              <GoogleSheetsSync 
+                sheetTitle={`GSQODER_Parakeet_Session`} 
+                getData={() => [
+                  { metric: "transcriptLogsCount", value: transcriptLogs.length },
+                  { metric: "copilotAnswerLength", value: copilotAnswer.length }
+                ]} 
+              />
+              <button 
+                onClick={toggleSession} 
+                className={`btn-primary`} 
+                style={{ 
+                  background: sessionActive ? 'var(--accent-red)' : 'linear-gradient(135deg, var(--primary), var(--primary-hover))',
+                  boxShadow: sessionActive ? '0 4px 14px rgba(239, 68, 68, 0.4)' : '0 4px 14px var(--primary-glow)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px'
+                }}
+              >
+                {sessionActive ? (
+                  <>
+                    <Square size={16} />
+                    <span>End Session</span>
+                  </>
+                ) : (
+                  <>
+                    <Play size={16} />
+                    <span>Start Session</span>
+                  </>
+                )}
+              </button>
+            </div>
           </div>
 
           <div className="status-grid">
@@ -626,7 +691,7 @@ export default function App() {
                 
                 <button 
                   disabled={paymentPending || userPlan.is_active_subscriber}
-                  onClick={() => handleSubscribePlan('copilot_monthly_pro')}
+                  onClick={() => setIsBillingOpen(true)}
                   className="btn-primary"
                   style={{ padding: '14px 28px' }}
                 >
@@ -653,7 +718,7 @@ export default function App() {
                     </div>
                     <button 
                       disabled={paymentPending || userPlan.is_active_subscriber}
-                      onClick={() => handleBuyCredits(299)}
+                      onClick={() => setIsBillingOpen(true)}
                       className="btn-secondary"
                       style={{ padding: '8px 16px', fontSize: '0.85rem' }}
                     >
@@ -668,7 +733,7 @@ export default function App() {
                     </div>
                     <button 
                       disabled={paymentPending || userPlan.is_active_subscriber}
-                      onClick={() => handleBuyCredits(499)}
+                      onClick={() => setIsBillingOpen(true)}
                       className="btn-secondary"
                       style={{ padding: '8px 16px', fontSize: '0.85rem' }}
                     >
@@ -683,6 +748,21 @@ export default function App() {
           </div>
         </div>
       )}
+
+      {/* Universal Integrations */}
+      <GoogleAuthModal />
+
+      <BillingModal 
+        isOpen={isBillingOpen} 
+        onClose={() => setIsBillingOpen(false)} 
+        userEmail={currentUser?.email || "candidate@example.com"} 
+      />
+
+      <AIChatbot 
+        projectName="GSQODER Parakeet Copilot" 
+        contextPrompt="This project is GSQODER Parakeet Copilot, an interviewer helper assisting with audio capturing, transcription, OCR, and AI-suggested answers." 
+      />
+
     </div>
   );
 }
