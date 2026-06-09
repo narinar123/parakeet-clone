@@ -1,0 +1,7 @@
+faster-whisper==1.0.1
+numpy==1.26.4
+soundfile==0.12.1
+websockets==12.0
+async-timeout==4.0.3
+silero-vad==1.0.0
+deepgram-sdk==3.2.3

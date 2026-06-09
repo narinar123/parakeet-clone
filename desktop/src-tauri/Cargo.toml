@@ -1,0 +1,29 @@
+[package]
+name = "parakeet-desktop"
+version = "0.1.0"
+description = "ParakeetAI Clone Real-Time AI Interview Copilot"
+authors = ["DeepMind Partner Developer"]
+edition = "2021"
+rust-version = "1.70"
+
+[build-dependencies]
+tauri-build = { version = "1.5.1", features = [] }
+
+[dependencies]
+tauri = { version = "1.5.4", features = ["api-all"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+tokio = { version = "1.35", features = ["full"] }
+tokio-tungstenite = "0.20.1"
+tungstenite = "0.20.1"
+futures-util = "0.3"
+cpal = "0.15.2"
+screenshots = "0.8.5"
+lazy_static = "1.4.0"
+base64 = "0.21.7"
+reqwest = { version = "0.11", features = ["json", "multipart"] }
+
+[features]
+# default to custom-protocol for production builds
+default = ["custom-protocol"]
+custom-protocol = ["tauri/custom-protocol"]
